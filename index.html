@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>bouquet for Haikal Al Fayed — 2027</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --navy-deep: #0f2042;
+      --midnight: #172b50;
+      --muted-blue: #3b6ea5;
+      --dusty-blue: #8298b8;
+      --off-white: #f8f9fc;
+      --ivory: #fdfcf8;
+      --white: #ffffff;
+      --border-subtle: rgba(248, 249, 252, 0.24);
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      background: radial-gradient(ellipse at top, #1d3563 0%, var(--midnight) 45%, #091329 100%);
+      color: var(--off-white);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+      line-height: 1.8;
+    }
+
+    #sky-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    .hud {
+      position: fixed;
+      top: 16px; left: 16px; right: 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 50; pointer-events: none;
+    }
+
+    .hud.hidden { display: none; }
+
+    .pill {
+      pointer-events: auto;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 14px; border-radius: 999px;
+      background: rgba(15, 32, 66, 0.72);
+      border: 1px solid var(--border-subtle);
+      color: var(--off-white);
+      font-size: 12px; cursor: pointer;
+      backdrop-filter: blur(8px);
+    }
+
+    .wrap {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 74px 18px 54px;
+    }
+
+    .view { display: none; width: 100%; max-width: 680px; }
+    .view.active { display: flex; flex-direction: column; align-items: center; animation: fadeIn 0.45s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .title { font-family: var(--font-serif); font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 400; text-align: center; }
+    .sub { font-size: 13.5px; color: var(--dusty-blue); text-align: center; margin-top: 6px; }
+
+    /* PIN Gate */
+    .pin-card {
+      width: 100%;
+      max-width: 360px;
+      background: rgba(15, 32, 66, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 30px 22px 26px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(5, 11, 24, 0.45);
+      backdrop-filter: blur(10px);
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 22px 0 12px;
+    }
+
+    .pin-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1px solid rgba(248, 249, 252, 0.5);
+      background: transparent;
+      transition: all 0.2s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--off-white);
+      border-color: var(--off-white);
+      transform: scale(1.08);
+    }
+
+    .pin-error {
+      min-height: 20px;
+      font-size: 12.5px;
+      color: var(--dusty-blue);
+      margin-bottom: 14px;
+    }
+
+    .pin-error.shake {
+      animation: shakeX 0.35s ease;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .key-btn {
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid rgba(248, 249, 252, 0.2);
+      background: rgba(23, 43, 80, 0.72);
+      color: var(--off-white);
+      font-family: var(--font-sans);
+      font-size: 17px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .key-btn:hover {
+      background: rgba(59, 110, 165, 0.45);
+      border-color: rgba(248, 249, 252, 0.45);
+    }
+
+    .key-btn:active { transform: scale(0.96); }
+    .key-btn.ghost { font-size: 12.5px; color: var(--dusty-blue); }
+
+    /* Interactive Bouquet Card */
+    .bouquet-stage {
+      width: 100%; max-width: 440px;
+      margin-top: 22px;
+      background: rgba(15, 32, 66, 0.65);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 26px 20px 22px;
+      text-align: center;
+      box-shadow: 0 22px 50px rgba(5, 11, 24, 0.45);
+    }
+
+    .stem-btn { cursor: pointer; transition: transform 0.25s ease; }
+    .stem-btn:hover { transform: translateY(-4px); }
+
+    .note-box {
+      margin-top: 14px;
+      min-height: 58px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(248, 249, 252, 0.08);
+      border: 1px solid rgba(248, 249, 252, 0.14);
+      font-size: 13.5px;
+      color: var(--off-white);
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px; }
+
+    .btn {
+      padding: 11px 22px; border-radius: 999px;
+      border: 1px solid rgba(248, 249, 252, 0.35);
+      background: rgba(15, 32, 66, 0.72);
+      color: var(--off-white); font-size: 12.5px; cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .btn:hover { background: var(--off-white); color: var(--navy-deep); }
+    .btn.primary { background: var(--off-white); color: var(--navy-deep); font-weight: 500; }
+
+    /* Letter & Reminders Cards */
+    .paper {
+      width: 100%;
+      background: var(--off-white);
+      color: var(--navy-deep);
+      border-radius: 20px;
+      padding: 36px 26px;
+      box-shadow: 0 22px 55px rgba(5, 11, 24, 0.5);
+    }
+
+    .recipient { font-family: var(--font-serif); font-size: clamp(1.7rem, 5vw, 2.2rem); text-align: center; margin: 4px 0 24px; }
+    .salutation { font-family: var(--font-serif); font-style: italic; color: var(--muted-blue); text-align: center; font-size: 15px; }
+
+    .letter-body p { font-size: 14.5px; margin-bottom: 18px; color: #1f3152; }
+    .letter-body p.highlight-line {
+      font-family: var(--font-sans);
+      font-weight: 500;
+      font-size: 15px;
+      color: var(--navy-deep);
+      margin: 24px 0 16px;
+      padding-left: 0;
+      border-left: none;
+    }
+
+    .reminders { width: 100%; display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+    .rem-card {
+      background: rgba(23, 43, 80, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 18px 20px;
+      cursor: pointer;
+    }
+    .rem-card.open { background: var(--off-white); color: var(--navy-deep); }
+    .rem-title { font-family: var(--font-serif); font-size: 17px; }
+    .rem-sub { font-size: 12px; color: var(--dusty-blue); font-style: italic; }
+    .rem-card.open .rem-sub { color: #4c6285; }
+    .rem-body { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(15, 32, 66, 0.14); font-size: 14px; white-space: pre-line; }
+    .rem-card.open .rem-body { display: block; }
+
+    .closing-wrap { text-align: center; padding: 30px 10px; }
+    .closing-title { font-family: var(--font-sans); font-weight: 500; font-size: clamp(1.6rem, 5vw, 2.3rem); letter-spacing: 0.05em; margin-top: 18px; }
+    .closing-date { font-family: var(--font-sans); font-weight: 500; font-size: clamp(1.15rem, 3.8vw, 1.55rem); letter-spacing: 0.12em; color: var(--off-white); margin-top: 12px; }
+    .closing-love { font-size: 15px; margin-top: 14px; color: var(--off-white); }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas"></canvas>
+  <audio id="bg-music" src="risk-it-all.mp3" loop preload="auto"></audio>
+
+  <div class="hud hidden" id="hud">
+    <button class="pill" onclick="showView('view-bouquet')">bouquet</button>
+    <button class="pill" id="music-btn" onclick="toggleMusic()">music off</button>
+  </div>
+
+  <main class="wrap">
+    <!-- PIN GATE -->
+    <section class="view active" id="view-pin">
+      <div class="pin-card">
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" style="margin: 0 auto 10px; display: block;">
+          <path d="M44 10A22 22 0 1 0 54 44 18 18 0 0 1 44 10Z" fill="#f8f9fc"/>
+        </svg>
+        <h1 class="title" style="font-size: 1.55rem;">enter pin</h1>
+        <p class="sub">for Haikal Al Fayed</p>
+
+        <div class="pin-dots" id="pin-dots" aria-label="pin indicator">
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+          <span class="pin-dot"></span>
+        </div>
+
+        <div class="pin-error" id="pin-error"></div>
+
+        <div class="keypad">
+          <button class="key-btn" onclick="pressPin('1')">1</button>
+          <button class="key-btn" onclick="pressPin('2')">2</button>
+          <button class="key-btn" onclick="pressPin('3')">3</button>
+          <button class="key-btn" onclick="pressPin('4')">4</button>
+          <button class="key-btn" onclick="pressPin('5')">5</button>
+          <button class="key-btn" onclick="pressPin('6')">6</button>
+          <button class="key-btn" onclick="pressPin('7')">7</button>
+          <button class="key-btn" onclick="pressPin('8')">8</button>
+          <button class="key-btn" onclick="pressPin('9')">9</button>
+          <button class="key-btn ghost" onclick="clearPin()">clear</button>
+          <button class="key-btn" onclick="pressPin('0')">0</button>
+          <button class="key-btn ghost" onclick="backspacePin()">del</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOUQUET HUB -->
+    <section class="view" id="view-bouquet">
+      <h1 class="title">a quiet bouquet for you</h1>
+      <p class="sub">tap each stem to read a small note, then open the letter.</p>
+
+      <div class="bouquet-stage">
+        <svg viewBox="0 0 320 260" width="100%" aria-label="midnight bouquet">
+          <!-- stems -->
+          <path d="M160 228 L112 106" stroke="#8298b8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M160 228 L160 82" stroke="#9bb2d1" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <path d="M160 228 L208 108" stroke="#8298b8" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M160 228 L86 146" stroke="#6483ad" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M160 228 L234 148" stroke="#6483ad" stroke-width="3" fill="none" stroke-linecap="round"/>
+
+          <!-- leaves -->
+          <ellipse cx="126" cy="176" rx="22" ry="9" transform="rotate(-28 126 176)" fill="#2d5482"/>
+          <ellipse cx="194" cy="176" rx="22" ry="9" transform="rotate(28 194 176)" fill="#2d5482"/>
+
+          <!-- clickable blooms -->
+          <g class="stem-btn" onclick="pickStem(0)">
+            <circle cx="112" cy="106" r="24" fill="#e8eef7"/>
+            <circle cx="112" cy="106" r="9" fill="#3b6ea5"/>
+          </g>
+          <g class="stem-btn" onclick="pickStem(1)">
+            <circle cx="160" cy="82" r="29" fill="#ffffff"/>
+            <circle cx="160" cy="82" r="11" fill="#0f2042"/>
+          </g>
+          <g class="stem-btn" onclick="pickStem(2)">
+            <circle cx="208" cy="108" r="24" fill="#dce6f5"/>
+            <circle cx="208" cy="108" r="9" fill="#3b6ea5"/>
+          </g>
+          <g class="stem-btn" onclick="pickStem(3)">
+            <circle cx="86" cy="146" r="18" fill="#b7cae3"/>
+            <circle cx="86" cy="146" r="6" fill="#172b50"/>
+          </g>
+          <g class="stem-btn" onclick="pickStem(4)">
+            <circle cx="234" cy="148" r="18" fill="#b7cae3"/>
+            <circle cx="234" cy="148" r="6" fill="#172b50"/>
+          </g>
+
+          <!-- navy wrap -->
+          <polygon points="102,168 218,168 188,244 132,244" fill="#0f2042" stroke="#8298b8" stroke-width="1.5"/>
+          <path d="M136 202 Q160 216 184 202" stroke="#f8f9fc" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        </svg>
+
+        <div class="note-box" id="stem-note">tap any flower in the bouquet.</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" onclick="showView('view-letter')">read letter</button>
+        <button class="btn" onclick="showView('view-reminders')">five reminders</button>
+        <button class="btn" onclick="showView('view-closing')">closing</button>
+      </div>
+    </section>
+
+    <!-- MAIN LETTER -->
+    <section class="view" id="view-letter">
+      <article class="paper">
+        <div class="salutation">"to my favorite person"</div>
+        <h2 class="recipient">Haikal Al Fayed</h2>
+
+        <div class="letter-body">
+          <p>if there's one thing i'll always be grateful for, it's having you in my life. kadang aku masih suka berpikir, dari sekian banyak kemungkinan dalam hidup, ternyata aku dipertemukan dengan seseorang seperti kamu. seseorang yang sudah menemani aku melewati banyak hal, mengenal banyak sisi dari diri aku, dan menjadi bagian dari begitu banyak cerita yang sekarang bisa aku kenang.</p>
+
+          <p>sebentar lagi kita memasuki tahun kelima. lima tahun yang penuh cerita, perubahan, dan banyak hal yang sudah kita lewati bersama. when i think about it, it's crazy how far we've come. we've had so many happy moments, but of course, not every day has been easy. ada kalanya keadaan nggak berjalan sesuai keinginan kita, ada hal-hal yang masih perlu kita perbaiki, aku tau ada beberapa hal dari kamu yang kadang bikin aku kesel, dan mungkin ada juga sikap aku yang nggak selalu mudah buat kamu hadapi. tapi aku rasa semua itu memang bagian dari proses kita untuk saling mengenal dan memahami lebih jauh.</p>
+
+          <p>one thing i really appreciate about you is that you're willing to change and work on yourself. i know it doesn't always come easy, but i've seen you try, even in little ways. mungkin aku nggak selalu bilang langsung, tapi aku sadar kok sama usaha-usaha kecil yang kamu lakukan. aku senang ngelihat kamu terus berusaha jadi lebih baik, dan aku berharap kamu tau kalau setiap perubahan kecil yang km lakukan itu berarti buat aku. i know we still have a lot to learn, but i hope we can keep growing together, at our own pace, and be a little better for each other every day.</p>
+
+          <p class="highlight-line">thanks for every little thing you've done for me.</p>
+
+          <p>terima kasih untuk setiap waktu, usaha, kerja keras, dan perhatian yang kamu kasih, meskipun mungkin bagi kamu itu hal sederhana. aku tahu setiap hari ada banyak hal yang harus kamu pikirkan dan perjuangkan. tapi di tengah semua itu, kamu masih berusaha meluangkan waktu dan memberi perhatian buat aku.</p>
+
+          <p>aku juga selalu ingat bagaimana kamu berusaha memperhatikan apa yang aku suka dan apa yang aku inginkan. bagaimana kamu nggak keberatan menyisihkan sebagian dari rezeki yang kamu dapatkan dari hasil kerja keras kamu sendiri untuk bikin aku senang. bahkan untuk hal-hal yang mungkin terlihat kecil, kamu tetap berusaha mengusahakannya buat aku. aku tahu semua itu datang dari niat baik dan keinginan kamu sendiri untuk membahagiakan aku. and i hope you know how much that means to me. dan aku nggak pernah nganggep semua itu hal yang biasa.</p>
+
+          <p>buat aku, semua itu bukan cuma tentang apa yang bisa aku dapatkan, tapi tentang bagaimana kamu selalu ingat sama hal-hal yang aku inginkan dan berusaha mewujudkannya. aku tahu kamu juga punya kebutuhan dan banyak hal yang harus diprioritaskan. that's why aku benar-benar menghargai setiap hal yang kamu sisihkan dan usahakan buat aku. it really means a lot to me, more than you probably realize.</p>
+
+          <p>apalagi dengan keadaan kita yang masih belum bisa ketemu. aku tahu ada banyak hal yang belum bisa kita lakuin bareng. ada keinginan yang harus ditunda, dan banyak proses yang masih harus kita tunggu.</p>
+
+          <p>tapi di tengah semua itu, kamu nggak pernah benar-benar membiarkan aku merasa sendirian dalam menunggu. kamu tetap nyempetin waktu, tetap berusaha bikin aku senang, bahkan di tengah kesibukan dan hal-hal yang lagi kamu perjuangin sendiri. i'm really grateful that even with all this distance between us, you still make me feel loved. aku sangat berharap di tahun ini kamu bisa nemuin aku ya, sayangg.</p>
+
+          <p>aku tahu kamu juga punya banyak hal yang lagi dikejar. tanggung jawab, mimpi, pekerjaan, dan masa depan yang ingin kamu bangun. aku tahu semuanya butuh proses dan nggak selalu berjalan sesuai rencana. mungkin ada hari ketika kamu merasa lelah, banyak pikiran, atau merasa hasil yang kamu dapat belum sebanding dengan usaha yang sudah kamu keluarkan. tapi aku ingin kamu tahu kalau aku menghargai semua proses itu. aku bangga melihat kamu terus berusaha dan tetap menjalani apa yang menjadi tanggung jawab kamu.</p>
+
+          <p class="highlight-line">and there's so much more that i wish for you.</p>
+
+          <p>aku berdoa kamu selalu diberikan kesehatan. tubuh kamu selalu kuat untuk menjalani hari-hari yang terkadang melelahkan. rezeki dan urusan keuangan kamu selalu dilancarkan, dicukupkan, bahkan diperluas dari arah yang nggak pernah kamu sangka. aku ingin setiap usaha yang kamu lakukan membuahkan hasil yang baik, setiap kerja keras kamu mendapatkan hasil yang sepadan, dan setiap langkah yang kamu ambil selalu menemukan jalannya. kamu juga selalu memiliki cukup rezeki untuk memenuhi kebutuhan, mewujudkan keinginan, dan menikmati hasil dari apa yang selama ini kamu perjuangkan.</p>
+
+          <p>aku juga selalu berdoa kepada Allah untuk melapangkan hati dan memperluas kesabaran kamu dalam menghadapi segala hal. terutama untuk hal-hal yang mungkin datang tanpa pernah kamu duga, termasuk apa pun yang sedang terjadi dalam keluarga kamu. aku tau nggak semua keadaan mudah untuk dihadapi, dan nggak semua hal bisa berjalan sesuai harapan. semoga kamu selalu diberikan kekuatan untuk melewati setiap keadaan, hati yang lebih tenang, dan kemampuan untuk menerima hal-hal yang memang berada di luar kendali kamu. hope things get easier for you, even when life doesn't go as planned. and please remember, you don't have to figure everything out or go through everything alone.</p>
+
+          <p>aku berharap kamu semakin ikhlas dalam melakukan segala sesuatu. dalam bekerja, berusaha, membantu orang lain, menjalani tanggung jawab, bahkan dalam menghadapi hal-hal yang nggak selalu berjalan sesuai keinginan kamu. aku ingin hati kamu semakin lapang dalam menerima setiap proses, nggak terlalu terbebani oleh hal-hal yang belum bisa kamu kendalikan, dan tetap bisa menemukan ketenangan di tengah banyaknya hal yang harus kamu hadapi. jangan sampai kamu kehilangan diri sendiri hanya karena terlalu sibuk memperjuangkan banyak hal. nggak semua hal harus kamu pikirkan sekaligus, dan nggak semua beban harus kamu hadapi sendirian.</p>
+
+          <p>aku juga berdoa supaya segala urusan perkuliahan kamu, terutama dalam proses menyelesaikan skripsi, diberikan kelancaran dari awal sampai akhir. dimudahkan dalam mencari referensi, menyusun setiap bagian, menghadapi revisi, dan melewati setiap proses yang harus kamu jalani. mendapatkan dospem yang nggak menyulitkan kamu dan juga diberikan kemudahan dalam membimbing, sehingga setiap proses bimbingan berjalan dengan baik. aku ingin kamu bisa melewati semuanya dengan pikiran yang tenang, tanpa terlalu banyak hal yang membuat kamu stres, terbebani, atau kehilangan semangat. prosesnya nggak dipersulit oleh hal-hal yang sebenarnya nggak perlu terjadi, dan semua yang kamu butuhkan selalu dipermudah. i really hope everything goes smoothly, from now until the day you finally graduate. aku ingin kamu bisa menyelesaikan semuanya dengan baik, dan bangga sama diri kamu sendiri setelah melewati proses ini.</p>
+
+          <p>aku ingin kamu juga merasakan kebahagiaan yang selama ini kamu usahakan untuk orang-orang di sekitar kamu. punya banyak alasan untuk tersenyum, punya waktu untuk menikmati hasil kerja keras kamu sendiri, bisa melakukan hal-hal yang kamu inginkan, dan nggak selalu merasa harus kuat dalam setiap keadaan. aku ingin kamu punya kehidupan yang terasa lebih ringan, dengan banyak hal baik yang datang setelah semua proses panjang yang sudah kamu lewati. you deserve to be happy too, and i hope life gives you more reasons to smile.</p>
+
+          <p>aku nggak berharap kamu menjadi seseorang yang sempurna. aku hanya ingin kita terus punya kemauan untuk tumbuh bersama, saling memahami, saling memperbaiki, dan tetap memilih satu sama lain meskipun ada hari-hari yang nggak selalu mudah. aku tahu kita masih sama-sama belajar, masih punya kekurangan, dan masih punya banyak hal yang perlu dipahami dari satu sama lain. i just hope we never stop trying, never stop understanding each other, and never get tired of choosing us.</p>
+
+          <p class="highlight-line">thank you for being here, for staying, and for loving me in your own ways.</p>
+
+          <p>aku mungkin nggak selalu pandai mengungkapkan seberapa besar aku menghargai kehadiran kamu selama ini. tapi aku benar-benar bersyukur bisa menjalani banyak hal bersama kamu. terima kasih karena sudah menjadi seseorang yang selalu berusaha ada, yang tetap meluangkan waktu di tengah kesibukan, dan yang nggak berhenti menunjukkan rasa sayangnya dengan cara kamu sendiri.</p>
+
+          <p>aku harap kamu juga selalu merasa dihargai, disayangi, dan punya seseorang yang bisa kamu jadikan tempat berbagi setelah melewati hari-hari yang melelahkan. aku ingin kamu tahu kalau kamu juga punya aku untuk berbagi cerita, mengeluh, atau sekadar bercerita tentang hal-hal kecil yang terjadi hari itu. aku ingin melihat kamu berhasil dengan semua hal yang sedang kamu perjuangkan. aku ingin ada di antara orang-orang yang ikut bahagia ketika satu per satu keinginan kamu akhirnya tercapai. aku ingin melihat kamu lulus, mencapai hal-hal yang selama ini kamu impikan, dan menikmati kehidupan yang sudah lama kamu usahakan.</p>
+
+          <p>aku juga ingin suatu hari nanti kita bisa menikmati semua hal yang selama ini masih harus kita tunda. nggak perlu lagi menghitung jarak, menyesuaikan waktu hanya untuk bertemu, bisa menjalani rutinitas yang sama, melakukan hal-hal sederhana, menghabiskan waktu bersama, dan menikmati kehadiran satu sama lain tanpa harus memikirkan kapan kita bisa bertemu lagi. can't wait until we finally get to do all these little things together, without having to worry about the distance anymore.</p>
+
+          <p>sampai waktu itu datang, let's keep going together, okay? pelan-pelan aja, nggak perlu terburu-buru. masih banyak hal yang harus kita usahakan, masih banyak cerita yang belum kita tulis, dan masih banyak momen yang ingin aku lewati sama kamu.</p>
+
+          <p>happy new year, sayang.</p>
+
+          <p>here's to our almost five years, to everything we've been through, everything we're still working on, and hopefully a lifetime of choosing each other.</p>
+
+          <p>i love you, and i'll always be grateful that life brought me to you. 🤍</p>
+        </div>
+      </article>
+
+      <div class="actions">
+        <button class="btn" onclick="showView('view-bouquet')">back to bouquet</button>
+        <button class="btn primary" onclick="showView('view-reminders')">next</button>
+      </div>
+    </section>
+
+    <!-- FIVE REMINDERS -->
+    <section class="view" id="view-reminders">
+      <h2 class="title">five little reminders for you</h2>
+      <p class="sub">open these whenever you need a little reminder of how much you mean to me.</p>
+      <div class="reminders" id="reminders-list"></div>
+      <div class="actions">
+        <button class="btn" onclick="showView('view-letter')">back to letter</button>
+        <button class="btn primary" onclick="showView('view-closing')">continue</button>
+      </div>
+    </section>
+
+    <!-- CLOSING -->
+    <section class="view" id="view-closing">
+      <div class="closing-wrap">
+        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+          <path d="M44 10A22 22 0 1 0 54 44 18 18 0 0 1 44 10Z" fill="#f8f9fc"/>
+        </svg>
+        <h2 class="closing-title">achernar</h2>
+        <p class="closing-date">16-02-22 - FOREVER</p>
+        <p class="closing-love">i always love u haikkie..</p>
+        <div class="actions">
+          <button class="btn" onclick="showView('view-reminders')">back</button>
+          <button class="btn primary" onclick="showView('view-bouquet')">replay</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const PIN_CODE = "160722";
+    let enteredPin = "";
+
+    const STEM_NOTES = [
+      "for every little effort you make even when no one claps.",
+      "for staying in this story with me, across all the distance.",
+      "for the quiet care you give after long, tiring days.",
+      "for the skripsi you're finishing, one page at a time.",
+      "for the simple days we'll finally get to spend in person."
+    ];
+
+    const REMINDERS = [
+      {
+        title: "good things are coming your way",
+        sub: "a reminder for what's ahead",
+        body: "sayang, i want you to know that you're worthy of all the good things coming your way. kamu pantas mendapatkan kehidupan yang baik, kesempatan yang luas, rezeki yang cukup bahkan lebih, dan banyak alasan untuk bahagia. you don't have to be perfect to deserve all of that. aku percaya masih banyak hal baik yang menunggu kamu di depan. lebih banyak pencapaian, kesempatan, dan keinginan yang akhirnya bisa kamu wujudkan. keep believing in yourself, okay? you deserve to enjoy all the beautiful things that come from your hard work. 🤍"
+      },
+      {
+        title: "you deserve a peaceful heart",
+        sub: "a reminder when things get heavy",
+        body: "you deserve peace, sayang. kamu nggak harus selalu memikirkan semuanya, nggak harus selalu jadi orang yang paling kuat, dan nggak harus menyelesaikan semua masalah sendirian. ada hal-hal yang memang bisa kamu usahakan, ada juga hal-hal yang perlu kamu terima dengan hati yang lebih lapang.\n\naku percaya kamu punya kekuatan untuk melewati apa pun yang datang. Allah selalu punya cara untuk membuka jalan, dan kamu selalu punya kesempatan untuk memulai hari dengan hati yang lebih tenang. take a deep breath. pelan-pelan aja. kamu juga berhak merasa bahagia tanpa harus merasa bersalah karena sedang nggak melakukan apa-apa."
+      },
+      {
+        title: "your dreams are worth chasing",
+        sub: "a reminder for your journey",
+        body: "one day, you'll look back and realize that all those little efforts brought you somewhere beautiful. skripsi, kelulusan, pekerjaan, rezeki, dan semua hal yang sedang kamu kejar. semuanya punya waktunya masing-masing, dan kamu sedang berjalan ke arah yang kamu inginkan.\n\naku percaya kamu mampu menyelesaikan apa yang sudah kamu mulai. kamu akan melewati proses skripsi itu, menyelesaikan revisi, mendapatkan persetujuan, dan akhirnya sampai di hari kelulusan kamu. i can't wait to see you achieve all those things. sampai hari itu datang, jangan lupa menikmati prosesnya juga. you're allowed to be proud of yourself, even before reaching the finish line."
+      },
+      {
+        title: "i'm glad it's you and me",
+        sub: "a reminder for our relationship",
+        body: "i'm glad we're doing this together. setelah semua cerita, perbedaan, tawa, tangis, dan hal-hal yang sudah kita lewati, aku masih senang karena orang yang menemani perjalanan ini adalah kamu.\n\nkita memang masih punya banyak hal untuk dipelajari. kadang kita bisa saling memahami dengan mudah, kadang juga perlu waktu lebih lama untuk mengerti satu sama lain. but that's okay. kita nggak harus selalu sempurna untuk punya hubungan yang baik. yang penting kita tetap mau berusaha, saling mendengarkan, dan nggak berhenti memperbaiki diri. i choose you, and i hope we keep choosing each other, through every version of ourselves."
+      },
+      {
+        title: "our little future is waiting",
+        sub: "a reminder for the days we miss each other",
+        body: "one day, we won't have to miss each other this much. nggak perlu lagi mengandalkan layar untuk bercerita, menunggu waktu yang cocok untuk bertemu, atau menghitung hari sampai bisa menghabiskan waktu bersama. we'll get to do the little things we've always talked about.\n\naku percaya semua yang sedang kita usahakan sekarang punya arti untuk masa depan kita. kita punya banyak hal yang ingin dicapai, banyak tempat yang ingin didatangi, dan banyak cerita yang belum sempat kita buat bersama. until that day comes, keep taking care of yourself and keep going with everything you're building. i'm so excited for the life we're working towards. and i'm even happier knowing that i get to imagine that future with you. 🤍"
+      }
+    ];
+
+    const listEl = document.getElementById("reminders-list");
+    REMINDERS.forEach((r, idx) => {
+      const card = document.createElement("div");
+      card.className = "rem-card";
+      card.innerHTML = `<div class="rem-title">0${idx + 1}. ${r.title}</div>${r.sub ? `<div class="rem-sub">${r.sub}</div>` : ""}<div class="rem-body">${r.body}</div>`;
+      card.onclick = () => card.classList.toggle("open");
+      listEl.appendChild(card);
+    });
+
+    function renderPinDots() {
+      const dots = document.querySelectorAll("#pin-dots .pin-dot");
+      dots.forEach((d, i) => d.classList.toggle("filled", i < enteredPin.length));
+    }
+
+    function pressPin(digit) {
+      if (enteredPin.length >= PIN_CODE.length) return;
+      document.getElementById("pin-error").textContent = "";
+      enteredPin += digit;
+      renderPinDots();
+      if (enteredPin.length === PIN_CODE.length) {
+        setTimeout(verifyPin, 160);
+      }
+    }
+
+    function backspacePin() {
+      enteredPin = enteredPin.slice(0, -1);
+      renderPinDots();
+      document.getElementById("pin-error").textContent = "";
+    }
+
+    function clearPin() {
+      enteredPin = "";
+      renderPinDots();
+      document.getElementById("pin-error").textContent = "";
+    }
+
+    function verifyPin() {
+      if (enteredPin === PIN_CODE) {
+        startMusicOnce();
+        document.getElementById("hud").classList.remove("hidden");
+        showView("view-bouquet");
+      } else {
+        const err = document.getElementById("pin-error");
+        err.textContent = "wrong pin, try again.";
+        err.classList.remove("shake");
+        void err.offsetWidth;
+        err.classList.add("shake");
+        enteredPin = "";
+        renderPinDots();
+      }
+    }
+
+    addEventListener("keydown", (e) => {
+      if (!document.getElementById("view-pin").classList.contains("active")) return;
+      if (/^[0-9]$/.test(e.key)) pressPin(e.key);
+      else if (e.key === "Backspace") backspacePin();
+      else if (e.key === "Escape") clearPin();
+    });
+
+    function pickStem(i) {
+      document.getElementById("stem-note").textContent = STEM_NOTES[i];
+      startMusicOnce();
+    }
+
+    function showView(id) {
+      if (id !== "view-pin") startMusicOnce();
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(id).classList.add("active");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    const audio = document.getElementById("bg-music");
+    const musicBtn = document.getElementById("music-btn");
+    audio.volume = 0.3;
+    let musicInit = false;
+
+    function startMusicOnce() {
+      if (musicInit) return;
+      musicInit = true;
+      audio.play().then(() => { musicBtn.textContent = "music on"; }).catch(() => {});
+    }
+
+    function toggleMusic() {
+      if (audio.paused) {
+        audio.play().then(() => { musicBtn.textContent = "music on"; }).catch(() => { musicBtn.textContent = "no audio"; });
+      } else {
+        audio.pause();
+        musicBtn.textContent = "music off";
+      }
+    }
+
+    const canvas = document.getElementById("sky-canvas");
+    const ctx = canvas.getContext("2d");
+    let pts = [];
+    function resize() {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+      pts = Array.from({ length: 90 }, () => ({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.3 + 0.3, a: Math.random() }));
+    }
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pts.forEach(p => {
+        p.a += 0.015;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(248,249,252,${0.2 + 0.65 * Math.abs(Math.sin(p.a))})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+    addEventListener("resize", resize);
+    resize(); draw();
+  </script>
+</body>
+</html>
